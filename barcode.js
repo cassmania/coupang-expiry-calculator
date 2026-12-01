@@ -106,7 +106,7 @@
             head.className = "bc-head";
             const title = document.createElement("span");
             title.className = "bc-title";
-            title.textContent = it.name || it.code;
+            title.textContent = it.name; // 이름이 없으면 위쪽 번호는 비우고 아래 번호만 보여줍니다
             const date = document.createElement("span");
             date.className = "bc-date";
             date.textContent = fmtDate(it.at);
