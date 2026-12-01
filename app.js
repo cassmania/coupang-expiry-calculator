@@ -15,6 +15,42 @@ const installActionMessage = document.getElementById("installActionMessage");
 const closeInstallDialogButton = document.getElementById("closeInstallDialog");
 
 let deferredInstallPrompt = null;
+const unitDayButton = document.getElementById("unitDay");
+const unitMonthButton = document.getElementById("unitMonth");
+const shelfLifeText = document.getElementById("shelfLifeText");
+const unitLabel = document.querySelector(".unit");
+let shelfUnit = "day"; // "day" 또는 "month"
+
+// 제조일자에 개월 수를 더합니다. 말일이 없는 달(예: 1/31 + 1개월)은 그 달의 마지막 날로 맞춥니다.
+function addMonths(date, months) {
+    const result = new Date(date.getFullYear(), date.getMonth() + months, 1);
+    const lastDay = new Date(result.getFullYear(), result.getMonth() + 1, 0).getDate();
+    result.setDate(Math.min(date.getDate(), lastDay));
+    return result;
+}
+
+// 제조일자를 첫날로 포함하므로 (제조일자 + 기간) - 1일이 유통기한입니다.
+function computeExpiry(manufactureDate, amount, unit) {
+    const expiry = unit === "month" ? addMonths(manufactureDate, amount) : new Date(manufactureDate);
+    if (unit !== "month") expiry.setDate(expiry.getDate() + amount);
+    expiry.setDate(expiry.getDate() - 1);
+    return expiry;
+}
+
+function shelfLifeLabelText(amount, unit = shelfUnit) {
+    return unit === "month" ? `${amount}개월` : `${amount}일`;
+}
+
+function setShelfUnit(unit) {
+    shelfUnit = unit;
+    unitDayButton.setAttribute("aria-pressed", String(unit === "day"));
+    unitMonthButton.setAttribute("aria-pressed", String(unit === "month"));
+    shelfLifeText.textContent = unit === "month" ? "유효기간 (개월수)" : "유효기간 (일수)";
+    unitLabel.textContent = unit === "month" ? "개월" : "일";
+    shelfLifeDaysInput.placeholder = unit === "month" ? "유효기간 개월수 입력 (예: 6, 18)" : "유효기간 일수 입력";
+    shelfLifeDaysInput.max = unit === "month" ? "120" : "";
+    calculateExpiry();
+}
 
 // YYYY-MM-DD 문자열을 사용자의 현지 날짜로 변환해 시간대에 따른 날짜 오차를 막습니다.
 function parseLocalDate(dateValue) {
@@ -95,7 +131,7 @@ function displayResult(expiryDate, daysUntilExpiry, manufactureDate, shelfLifeDa
                 </div>
                 <div class="summary-item">
                     <p class="summary-label">유효기간</p>
-                    <p class="summary-value">${shelfLifeDays}일</p>
+                    <p class="summary-value">${shelfLifeLabelText(shelfLifeDays)}</p>
                 </div>
             </div>
 
@@ -131,14 +167,14 @@ function calculateExpiry() {
     const manufactureDateValue = manufactureDateInput.value;
     const shelfLifeDays = Number.parseInt(shelfLifeDaysInput.value, 10);
 
-    if (!manufactureDateValue || !Number.isInteger(shelfLifeDays) || shelfLifeDays < 1) {
+    const maxAmount = shelfUnit === "month" ? 120 : 36500;
+    if (!manufactureDateValue || !Number.isInteger(shelfLifeDays) || shelfLifeDays < 1 || shelfLifeDays > maxAmount) {
         hideResult();
         return;
     }
 
     const manufactureDate = parseLocalDate(manufactureDateValue);
-    const expiryDate = new Date(manufactureDate);
-    expiryDate.setDate(expiryDate.getDate() + shelfLifeDays - 1);
+    const expiryDate = computeExpiry(manufactureDate, shelfLifeDays, shelfUnit);
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -161,14 +197,12 @@ async function copyResult() {
     const manufactureDateValue = manufactureDateInput.value;
     const shelfLifeDays = Number.parseInt(shelfLifeDaysInput.value, 10);
     const manufactureDate = parseLocalDate(manufactureDateValue);
-    const expiryDate = new Date(manufactureDate);
+    const expiryDate = computeExpiry(manufactureDate, shelfLifeDays, shelfUnit);
     const copyMessage = document.getElementById("copyMessage");
-
-    expiryDate.setDate(expiryDate.getDate() + shelfLifeDays - 1);
 
     const resultText = [
         `제조일자: ${formatDate(manufactureDate).split(" (")[0]}`,
-        `유효기간: ${shelfLifeDays}일`,
+        `유효기간: ${shelfLifeLabelText(shelfLifeDays)}`,
         `유통기한: ${formatDate(expiryDate).split(" (")[0]}`
     ].join("\n");
 
@@ -417,6 +451,8 @@ manufactureDateInput.addEventListener("change", () => {
 });
 
 shelfLifeDaysInput.addEventListener("input", calculateExpiry);
+unitDayButton.addEventListener("click", () => setShelfUnit("day"));
+unitMonthButton.addEventListener("click", () => setShelfUnit("month"));
 installButton.addEventListener("click", requestAppInstall);
 externalBrowserButton.addEventListener("click", openInAndroidChrome);
 copyPageLinkButton.addEventListener("click", copyPageLink);

@@ -13,6 +13,10 @@
     <link rel="manifest" href="./manifest.json">
     <link rel="apple-touch-icon" href="./assets/icons/icon-192.png">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23e52528'/><text x='32' y='44' text-anchor='middle' font-size='38' font-family='Arial' font-weight='700' fill='white'>C</text></svg>">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="쿠팡 유통기한 계산기 · 바코드 생성기">
+    <meta property="og:description" content="유통기한 계산(일·개월)과 바코드 스캔·저장을 한 곳에서">
+    <meta property="og:image" content="https://cassmania.github.io/coupang-expiry-calculator/assets/icons/icon-512.png">
     <title>쿠팡 유통기한 계산기</title>
 
     <style>
@@ -456,6 +460,35 @@
         .made-by .green { color: var(--green); }
         .made-by .blue { color: var(--blue); }
 
+
+        /* ---- 메뉴(탭)와 바코드 화면 ---- */
+        .tabs { display: flex; gap: 6px; margin-top: 10px; padding: 3px; border-radius: 12px; background: #eef0f3; }
+        .tab { flex: 1; min-height: 34px; border: 0; border-radius: 9px; color: var(--muted); background: transparent; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+        .tab[aria-selected="true"] { color: var(--logo-red); background: #ffffff; box-shadow: 0 1px 4px rgba(31, 41, 55, 0.12); }
+        .tab:focus-visible, .seg button:focus-visible, .mini:focus-visible { outline: 3px solid rgba(0, 150, 214, 0.28); outline-offset: 2px; }
+        .label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+        .label-row .label { margin-bottom: 0; }
+        .seg { display: inline-flex; padding: 2px; border-radius: 9px; background: #eef0f3; }
+        .seg button { min-width: 46px; min-height: 30px; border: 0; border-radius: 7px; color: var(--muted); background: transparent; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+        .seg button[aria-pressed="true"] { color: #ffffff; background: var(--logo-red); }
+        .text-input { margin-top: 8px; }
+        .bc-preview { margin-top: 12px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: #ffffff; text-align: center; }
+        .bc-preview svg, .bc-item svg { display: block; width: 100%; height: 64px; }
+        .bc-preview .bc-num { margin-top: 6px; font-size: 0.85rem; letter-spacing: 0.08em; color: var(--text); word-break: break-all; }
+        .bc-note { color: var(--muted); font-size: 0.8rem; }
+        .scan-box video { width: 100%; max-height: 46vh; border-radius: 10px; background: #000; object-fit: cover; }
+        .scan-hint { margin: 8px 0; color: var(--muted); font-size: 0.82rem; text-align: center; }
+        .bc-list { list-style: none; display: grid; gap: 10px; }
+        .bc-item { padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: #ffffff; }
+        .bc-item.flash { border-color: var(--logo-red); }
+        .bc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+        .bc-title { min-width: 0; font-size: 0.9rem; font-weight: 700; overflow-wrap: anywhere; }
+        .bc-date { color: var(--muted); font-size: 0.72rem; white-space: nowrap; }
+        .bc-actions { display: flex; gap: 8px; margin-top: 8px; }
+        .mini { flex: 1; min-height: 36px; border: 1px solid #cfd5dd; border-radius: 9px; color: #374151; background: #ffffff; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+        .mini.danger { color: var(--red); border-color: #f1b5b6; }
+        .bc-empty { padding: 14px 4px; color: var(--muted); font-size: 0.88rem; text-align: center; }
+
         [hidden] {
             display: none !important;
         }
@@ -571,11 +604,16 @@
             <div class="brand-logo" aria-label="Coupang">
                 <span>c</span><span>o</span><span>u</span><span>p</span><span>a</span><span>n</span><span>g</span>
             </div>
-            <h1 class="title">유통기한 계산기</h1>
+            <h1 class="title" id="pageTitle">유통기한 계산기</h1>
+            <nav class="tabs" role="tablist" aria-label="메뉴">
+                <button type="button" class="tab" role="tab" id="tabCalc" data-view="calc" aria-selected="true">유통기한 계산기</button>
+                <button type="button" class="tab" role="tab" id="tabBarcode" data-view="barcode" aria-selected="false">바코드 생성기</button>
+            </nav>
         </div>
     </header>
 
     <main>
+        <div id="viewCalc">
         <section class="input-card" aria-labelledby="manufactureLabel">
             <label class="label" id="manufactureLabel" for="manufactureDate">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -591,13 +629,19 @@
         </section>
 
         <section class="input-card" aria-labelledby="shelfLifeLabel">
-            <label class="label" id="shelfLifeLabel" for="shelfLifeDays">
+            <div class="label-row">
+                <label class="label" id="shelfLifeLabel" for="shelfLifeDays">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <circle cx="12" cy="12" r="10"></circle>
                     <polyline points="12,6 12,12 16,14"></polyline>
                 </svg>
-                유효기간 (일수)
+                <span id="shelfLifeText">유효기간 (일수)</span>
             </label>
+                <div class="seg" role="group" aria-label="유효기간 단위">
+                    <button type="button" id="unitDay" aria-pressed="true">일</button>
+                    <button type="button" id="unitMonth" aria-pressed="false">개월</button>
+                </div>
+            </div>
             <div class="input-group">
                 <input type="number" id="shelfLifeDays" class="number-input" placeholder="유효기간 일수 입력" min="1" step="1" inputmode="numeric">
                 <span class="unit" aria-hidden="true">일</span>
@@ -616,6 +660,36 @@
                 유통기한이 자동으로 계산됩니다
             </p>
         </section>
+        </div>
+
+        <div id="viewBarcode" hidden>
+            <section class="input-card" aria-labelledby="bcLabel">
+                <label class="label" id="bcLabel" for="bcCode">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5v14M8 5v14M12 5v14M16 5v14M20 5v14"></path></svg>
+                    바코드 번호
+                </label>
+                <input type="text" id="bcCode" class="date-input" placeholder="바코드 번호 입력" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text">
+                <input type="text" id="bcName" class="date-input text-input" placeholder="상품명 (선택)" autocomplete="off" maxlength="40">
+                <div class="bc-preview" id="bcPreview" hidden></div>
+                <div class="action-buttons" style="margin-top: 12px;">
+                    <button type="button" class="btn-reset" id="bcScanBtn">카메라 스캔</button>
+                    <button type="button" class="btn-copy" id="bcSaveBtn">저장</button>
+                </div>
+                <p class="copy-message" id="bcMsg" role="status" aria-live="polite"></p>
+            </section>
+
+            <section class="input-card scan-box" id="bcScanner" hidden>
+                <video id="bcVideo" playsinline muted></video>
+                <p class="scan-hint" id="bcScanHint">바코드나 QR코드를 화면 가운데에 맞추세요</p>
+                <button type="button" class="dialog-close" id="bcScanStop">스캔 닫기</button>
+            </section>
+
+            <section class="input-card" aria-labelledby="bcListTitle">
+                <div class="label-row"><span class="label" id="bcListTitle">저장된 바코드 <span id="bcCount"></span></span></div>
+                <ul class="bc-list" id="bcList"></ul>
+                <p class="bc-empty" id="bcEmpty">저장된 바코드가 없습니다.<br>번호를 입력하거나 스캔해서 저장하세요.</p>
+            </section>
+        </div>
     </main>
 
     <footer>
@@ -641,12 +715,15 @@
             <div class="dialog-actions">
                 <button type="button" class="dialog-action primary" id="externalBrowserButton" hidden>Chrome으로 열기</button>
                 <button type="button" class="dialog-action" id="copyPageLinkButton" hidden>링크 복사</button>
+                <button type="button" class="dialog-action" id="shareLinkButton" hidden>링크 공유 (카카오톡 등)</button>
             </div>
             <p class="install-action-message" id="installActionMessage" role="status" aria-live="polite" hidden></p>
             <button type="button" class="dialog-close" id="closeInstallDialog">확인</button>
         </section>
     </div>
 
+    <script src="./barcode-encode.js" defer></script>
     <script src="./app.js" defer></script>
+    <script src="./barcode.js" defer></script>
 </body>
 </html>

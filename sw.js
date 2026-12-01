@@ -1,4 +1,4 @@
-const CACHE_VERSION = "v3";
+const CACHE_VERSION = "v4";
 const STATIC_CACHE = `expiry-calculator-static-${CACHE_VERSION}`;
 const DYNAMIC_CACHE = `expiry-calculator-dynamic-${CACHE_VERSION}`;
 const BASE_URL = new URL("./", self.location.href);
@@ -9,6 +9,8 @@ const APP_SHELL = [
     "./",
     "./index.html",
     "./app.js",
+    "./barcode-encode.js",
+    "./barcode.js",
     "./manifest.json",
     "./offline.html",
     "./assets/icons/icon-192.png",
